@@ -29,6 +29,104 @@ namespace Vlliards.Desktop
             shell.Initialize(this, uiFont, view, transient ? new MemoryProfileStorage() : null);
         }
 
+        private System.Collections.IEnumerator VerifyApplicationFlow()
+        {
+            yield return null;
+            bool passed = shell.Screen == GameScreen.Title && paused && titleCamera;
+            shell.ShowMatchSetup();
+            passed &= shell.Screen == GameScreen.MatchSetup;
+            shell.StartMatch(true);
+            float deadline = Time.realtimeSinceStartup + 10;
+            while (!shell.IsPlaying && Time.realtimeSinceStartup < deadline) yield return null;
+            passed &= shell.IsPlaying && !paused && practiceMode;
+            shell.Pause();
+            passed &= shell.Screen == GameScreen.Paused && paused;
+            shell.Resume();
+            passed &= shell.IsPlaying && !paused;
+            shell.ShowTitleNow();
+            passed &= shell.Screen == GameScreen.Title && paused && titleCamera;
+            Debug.Log(passed ? "Application flow smoke test passed." : "Application flow smoke test failed.");
+#if UNITY_EDITOR
+            if (Application.isBatchMode) UnityEditor.EditorApplication.Exit(passed ? 0 : 1);
+            else UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit(passed ? 0 : 1);
+#endif
+        }
+
+        private System.Collections.IEnumerator CaptureApplicationPreview()
+        {
+            var previewTarget = new RenderTexture(1600, 900, 24);
+            view.targetTexture = previewTarget;
+            var previewCanvas = shell.GetComponentInChildren<Canvas>();
+            previewCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+            previewCanvas.worldCamera = view;
+            previewCanvas.planeDistance = .15f;
+            view.nearClipPlane = .01f;
+            // The title pauses simulation, so preview preparation must use real time.
+            yield return new WaitForSecondsRealtime(1);
+            shell.ShowTitleNow();
+            yield return new WaitForSecondsRealtime(.4f);
+            Canvas.ForceUpdateCanvases();
+            string directory = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../Artifacts"));
+            System.IO.Directory.CreateDirectory(directory);
+            CaptureApplicationFrame(System.IO.Path.Combine(directory, "ApplicationPreview.png"));
+            shell.ShowMatchSetup();
+            yield return new WaitForSecondsRealtime(.4f);
+            CaptureApplicationFrame(System.IO.Path.Combine(directory, "MatchSetupPreview.png"));
+            shell.StartMatch(true);
+            float deadline = Time.realtimeSinceStartup + 10;
+            while (!shell.IsPlaying && Time.realtimeSinceStartup < deadline) yield return null;
+            yield return new WaitForSecondsRealtime(.4f);
+            CaptureApplicationFrame(System.IO.Path.Combine(directory, "MatchHudPreview.png"));
+            view.targetTexture = null;
+            previewTarget.Release(); Destroy(previewTarget);
+            yield return null;
+            yield return new WaitForSecondsRealtime(1);
+#if UNITY_EDITOR
+            if (Application.isBatchMode) UnityEditor.EditorApplication.Exit(0);
+            else UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        private void CaptureApplicationFrame(string path)
+        {
+            // Overlay canvases are not captured by Camera.Render in batch mode.
+            var canvas = shell.GetComponentInChildren<Canvas>();
+            var oldMode = canvas.renderMode;
+            var oldCamera = canvas.worldCamera;
+            float oldDistance = canvas.planeDistance;
+            var oldTarget = view.targetTexture;
+            float oldNearClip = view.nearClipPlane;
+            var oldActive = RenderTexture.active;
+            var targetTexture = new RenderTexture(1600, 900, 24);
+            var image = new Texture2D(1600, 900, TextureFormat.RGB24, false);
+            try
+            {
+                view.targetTexture = targetTexture;
+                view.nearClipPlane = .01f;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = view;
+                canvas.planeDistance = .15f;
+                Canvas.ForceUpdateCanvases();
+                foreach (var text in canvas.GetComponentsInChildren<TMP_Text>()) text.ForceMeshUpdate();
+                view.Render();
+                RenderTexture.active = targetTexture;
+                image.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+                image.Apply();
+                System.IO.File.WriteAllBytes(path, image.EncodeToPNG());
+            }
+            finally
+            {
+                canvas.renderMode = oldMode; canvas.worldCamera = oldCamera; canvas.planeDistance = oldDistance;
+                view.targetTexture = oldTarget; RenderTexture.active = oldActive;
+                view.nearClipPlane = oldNearClip;
+                Destroy(image); targetTexture.Release(); Destroy(targetTexture);
+            }
+        }
+
         public void BeginMatch(bool practice, CpuDifficulty difficulty)
         {
             practiceMode = practice;
@@ -42,6 +140,7 @@ namespace Vlliards.Desktop
 
         public void SetPaused(bool value)
         {
+            if (value) MobileControlPad.ResetInput();
             paused = value;
             charging = false; charge = 0;
             Time.timeScale = value ? 0 : 1;
@@ -100,16 +199,18 @@ namespace Vlliards.Desktop
                 cpuCooldown = opponent.CooldownRemaining, cpuFreeze = opponent.FreezeRemaining,
                 cpuAiming = cpuWindingUp, cpuPreparation = cpuWindingUp ? Mathf.Clamp01((Time.time - cpuWindupAt) / cpuWindupSeconds) : 0,
                 charge = charge, charging = charging, nextTarget = MinimumTarget(), shots = shots, fouls = playerFouls, pocketed = playerPocketed,
+                cueContactPoint = cueContactPoint,
                 notice = Time.unscaledTime < noticeUntil ? notice : "", balls = radarBlips
             };
         }
 
         private void RenderTitleCamera()
         {
-            float drift = appliedPreferences != null && appliedPreferences.reduceMotion ? 0 : Mathf.Sin(Time.unscaledTime * .08f) * .55f;
-            view.transform.position = new Vector3(-5.6f + drift, 3.5f, -9.8f);
-            view.transform.LookAt(new Vector3(.2f, .3f, .1f));
-            view.fieldOfView = 54;
+            float drift = appliedPreferences != null && appliedPreferences.reduceMotion ? 0 : Mathf.Sin(Time.unscaledTime * .06f) * .2f;
+            view.transform.position = new Vector3(-2 + drift, 3.2f, -6.8f);
+            // Leave space for the menu on the left; show all six pockets on the right.
+            view.transform.LookAt(new Vector3(-2, 0, 2));
+            view.fieldOfView = 60;
         }
 
         private void DisposeApplication()

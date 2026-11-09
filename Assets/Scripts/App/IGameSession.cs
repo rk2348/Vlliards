@@ -16,6 +16,7 @@ namespace Vlliards.App
         public bool charging, cpuAiming;
         public int nextTarget, shots, fouls, pocketed;
         public string notice;
+        public Vector2 cueContactPoint;
         public RadarBlip[] balls;
     }
 

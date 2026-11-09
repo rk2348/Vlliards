@@ -10,6 +10,7 @@ namespace Vlliards.Desktop
         public bool Potted { get; private set; }
         public DesktopShot Shot { get; set; }
         public Vector3 IncomingVelocity { get; private set; }
+        public float Radius { get; private set; }
         public bool IsCue => Number <= 0;
         private float frozenUntil;
         public float FreezeRemaining => Mathf.Max(0, frozenUntil - Time.time);
@@ -40,19 +41,27 @@ namespace Vlliards.Desktop
 
         private void FixedUpdate()
         {
-            if (Body == null) return;
+            if (Body == null || Potted) return;
             if (!Frozen && Body.isKinematic) Body.isKinematic = false;
+            if (!Potted && !Body.isKinematic && !Body.IsSleeping())
+            {
+                Vector3 velocity = Body.linearVelocity, angularVelocity = Body.angularVelocity;
+                BilliardsPhysics.StepCloth(ref velocity, ref angularVelocity, Radius, Time.fixedDeltaTime);
+                Body.linearVelocity = velocity;
+                Body.angularVelocity = angularVelocity;
+            }
             IncomingVelocity = Body.linearVelocity;
         }
 
         private void OnCollisionEnter(Collision collision) => Contact?.Invoke(this, collision);
 
-        public bool TryLaunch(Vector3 direction, float speed, float cooldownSeconds)
+        public bool TryLaunch(Vector3 direction, float speed, float cooldownSeconds, Vector2 contactPoint = default)
         {
             direction.y = 0;
             if (!CanLaunch || direction.sqrMagnitude < .0001f || speed <= 0) return false;
             if (Body.isKinematic) Body.isKinematic = false;
-            Body.linearVelocity = direction.normalized * speed;
+            Body.linearVelocity += direction.normalized * speed;
+            Body.angularVelocity += BilliardsPhysics.CueAngularImpulse(direction, contactPoint, speed, Radius);
             ConsumeCooldown(cooldownSeconds);
             return true;
         }
@@ -65,15 +74,20 @@ namespace Vlliards.Desktop
         {
             Number = number;
             Body = GetComponent<Rigidbody>();
-            Body.mass = 1;
+            Radius = GetComponent<SphereCollider>().radius * Mathf.Abs(transform.lossyScale.x);
+            Body.mass = BilliardsPhysics.Mass;
+            Body.inertiaTensorRotation = Quaternion.identity;
+            Body.inertiaTensor = Vector3.one * (.4f * Body.mass * Radius * Radius);
             Body.useGravity = false;
             Body.constraints = RigidbodyConstraints.FreezePositionY;
-            Body.linearDamping = .45f;
-            Body.angularDamping = .8f;
+            Body.linearDamping = 0;
+            Body.angularDamping = 0;
+            Body.maxAngularVelocity = 500;
+            Body.sleepThreshold = .000001f;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
             Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            Body.solverIterations = 12;
-            Body.solverVelocityIterations = 6;
+            Body.solverIterations = 20;
+            Body.solverVelocityIterations = 12;
         }
 
         public void ResetAt(Vector3 position)

@@ -27,11 +27,17 @@ namespace Vlliards.Desktop
         private float noticeUntil = 7;
         private Material ballMaterial;
         private PhysicsMaterial bounce;
+        private PhysicsMaterial ballSurface, clothSurface;
+        private float previousFixedStep, previousBounceThreshold;
 
         private void Start()
         {
             Application.targetFrameRate = 90;
             Time.timeScale = 1;
+            previousFixedStep = Time.fixedDeltaTime;
+            previousBounceThreshold = Physics.bounceThreshold;
+            Time.fixedDeltaTime = Mathf.Min(Time.fixedDeltaTime, 1f / 240);
+            Physics.bounceThreshold = .01f;
             BuildArena();
             var arguments = Environment.GetCommandLineArgs();
             bool mechanics = Array.IndexOf(arguments, "--desktop-smoke") >= 0;
@@ -71,9 +77,16 @@ namespace Vlliards.Desktop
 
         private void BuildArena()
         {
-            bounce = new PhysicsMaterial("Desktop cushion") { bounciness = .86f,
-                dynamicFriction = .08f, staticFriction = .08f,
-                bounceCombine = PhysicsMaterialCombine.Maximum };
+            float ballFriction = Mathf.Sqrt(BilliardsPhysics.BallFriction);
+            bounce = new PhysicsMaterial("Rubber cushion") { bounciness = BilliardsPhysics.CushionRestitution,
+                dynamicFriction = BilliardsPhysics.CushionFriction / ballFriction, staticFriction = BilliardsPhysics.CushionFriction / ballFriction,
+                bounceCombine = PhysicsMaterialCombine.Minimum, frictionCombine = PhysicsMaterialCombine.Multiply };
+            ballSurface = new PhysicsMaterial("Phenolic ball") { bounciness = BilliardsPhysics.BallRestitution,
+                dynamicFriction = ballFriction, staticFriction = ballFriction,
+                bounceCombine = PhysicsMaterialCombine.Minimum, frictionCombine = PhysicsMaterialCombine.Multiply };
+            clothSurface = new PhysicsMaterial("Cloth (analytic friction)") { bounciness = 0,
+                dynamicFriction = 0, staticFriction = 0,
+                bounceCombine = PhysicsMaterialCombine.Minimum, frictionCombine = PhysicsMaterialCombine.Multiply };
             var wood = Material(new Color(.12f, .065f, .035f));
             var green = Material(new Color(.025f, .24f, .19f));
             var brass = Material(new Color(.68f, .48f, .19f), .7f);
@@ -86,6 +99,7 @@ namespace Vlliards.Desktop
 
             var cloth = Box("Playing cloth collision", new Vector3(0, -.08f, 0), new Vector3(8, .16f, 14), green);
             cloth.GetComponent<Renderer>().enabled = !originalCloth;
+            cloth.GetComponent<Collider>().sharedMaterial = clothSurface;
             CreatePocketLayout(dark);
             CreateOpenCushions(wood);
 
@@ -143,7 +157,7 @@ namespace Vlliards.Desktop
             var material = new Material(ballMaterial) { color = color };
             sphere.GetComponent<Renderer>().sharedMaterial = material;
             ApplyBallArtwork(sphere, number);
-            sphere.GetComponent<Collider>().sharedMaterial = bounce;
+            sphere.GetComponent<Collider>().sharedMaterial = ballSurface;
             sphere.GetComponent<Collider>().contactOffset = .001f;
             sphere.AddComponent<Rigidbody>();
             var ball = sphere.AddComponent<DesktopBall>();
@@ -188,12 +202,15 @@ namespace Vlliards.Desktop
         {
             if (testing || paused || finished || player == null || (shell != null && !shell.IsPlaying)) return;
             var keyboard = Keyboard.current;
-            if (keyboard == null || player.Frozen) return;
-            Vector3 input = ViewRelativeMovement(new Vector2((keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0),
-                (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0)));
+            if (player.Frozen || charging) return;
+            if (player.Shot != null && !player.Shot.Completed) return;
+            Vector2 movement = MobileControlPad.Movement;
+            if (keyboard != null) movement += new Vector2((keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0),
+                (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0));
+            Vector3 input = ViewRelativeMovement(Vector2.ClampMagnitude(movement, 1));
             // Small steering impulses keep positioning possible without replacing launch momentum.
             if (input.sqrMagnitude > 0 && player.Body.linearVelocity.sqrMagnitude < 9)
-                player.Body.AddForce(input.normalized * 8, ForceMode.Acceleration);
+                player.Body.AddForce(input.normalized * 32, ForceMode.Acceleration);
         }
 
         private bool Launch(float speed)
@@ -247,6 +264,13 @@ namespace Vlliards.Desktop
 #endif
         }
 
-        private void OnDestroy() { DisposeApplication(); Time.timeScale = 1; SetMouseCapture(false); }
+        private void OnDestroy()
+        {
+            DisposeApplication(); Time.timeScale = 1; SetMouseCapture(false);
+            if (previousFixedStep > 0) { Time.fixedDeltaTime = previousFixedStep; Physics.bounceThreshold = previousBounceThreshold; }
+            if (bounce != null) Destroy(bounce);
+            if (ballSurface != null) Destroy(ballSurface);
+            if (clothSurface != null) Destroy(clothSurface);
+        }
     }
 }

@@ -5,6 +5,32 @@ using UnityEditor;
 using UnityEngine;
 using Vlliards.Desktop;
 
+// Keep the baked skin normals and model tangents consistent in editor and builds.
+public sealed class CueHandAssetImport : AssetPostprocessor
+{
+    private void OnPreprocessTexture()
+    {
+        if (!assetPath.StartsWith("Assets/Modeling/Resources/CueHands/")) return;
+        var texture = (TextureImporter)assetImporter;
+        bool normal = assetPath.EndsWith("_Normal.png", StringComparison.OrdinalIgnoreCase);
+        texture.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+        texture.sRGBTexture = !normal;
+        texture.maxTextureSize = 1024;
+        texture.mipmapEnabled = true;
+    }
+
+    private void OnPreprocessModel()
+    {
+        if (!assetPath.StartsWith("Assets/Modeling/Resources/CueHands/")) return;
+        var model = (ModelImporter)assetImporter;
+        model.importNormals = ModelImporterNormals.Calculate;
+        model.importTangents = ModelImporterTangents.CalculateMikk;
+        model.normalSmoothingAngle = 0;
+        model.addCollider = false;
+        model.importAnimation = false;
+    }
+}
+
 public static class DesktopAssetChecks
 {
     private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic;

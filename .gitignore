@@ -3,6 +3,7 @@
 # Get latest from https://github.com/github/gitignore/blob/main/Unity.gitignore
 #
 .utmp/
+.web-build/
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -41,6 +42,9 @@
 ExportedObj/
 .consulo/
 *.csproj
+!Tools/PhysicsChecks/PhysicsChecks.csproj
+Tools/PhysicsChecks/bin/
+Tools/PhysicsChecks/obj/
 *.unityproj
 *.sln
 *.suo

@@ -15,7 +15,8 @@ namespace Vlliards.Desktop
         private void CreateShotMotion()
         {
             var wood = Material(new Color(.35f, .18f, .055f));
-            var glove = Material(new Color(.85f, .88f, .92f));
+            var glove = Material(new Color(.66f, .40f, .28f));
+            glove.SetFloat("_Smoothness", .28f);
             var sleeve = Material(new Color(.04f, .065f, .09f));
             var signal = new Material(guideShader != null ? guideShader : Shader.Find("Universal Render Pipeline/Unlit"));
             signal.color = new Color(1, .58f, .12f);
@@ -25,6 +26,7 @@ namespace Vlliards.Desktop
 
         private void ResetShotMotion()
         {
+            shotViewBlend = 0;
             cpuWindingUp = false;
             playerCue?.Reset();
             cpuCue?.Reset();
@@ -32,13 +34,19 @@ namespace Vlliards.Desktop
 
         private void UpdateShotMotion()
         {
-            playerCue?.Render(player, aim, charging && player.CanLaunch, charge, Time.time, view);
+            playerCue?.Render(player, aim, charging && player.CanLaunch, charge, Time.time, view, cueContactPoint);
             float preparation = cpuWindingUp ? Mathf.Clamp01((Time.time - cpuWindupAt) / cpuWindupSeconds) : 0;
             cpuCue?.Render(opponent, cpuAim, cpuWindingUp && opponent.CanLaunch, preparation, Time.time, view);
         }
 
         private void ShowStrike(DesktopBall cue, Vector3 direction)
         {
+            if (cue == player)
+            {
+                charging = false;
+                shotViewBlend = 0;
+                UpdateBallView();
+            }
             (cue == player ? playerCue : cpuCue)?.Strike(cue.transform.position, direction, Time.time);
         }
     }

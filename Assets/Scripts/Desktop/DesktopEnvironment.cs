@@ -53,17 +53,53 @@ namespace Vlliards.Desktop
             foreach (var collider in lounge.GetComponentsInChildren<Collider>()) collider.enabled = false;
             foreach (var light in lounge.GetComponentsInChildren<Light>())
             {
+#if UNITY_EDITOR
                 light.lightmapBakeType = LightmapBakeType.Realtime;
+#endif
                 light.intensity = Mathf.Min(light.intensity, 2.5f);
                 light.shadows = LightShadows.None;
             }
-            var tableLight = new GameObject("Warm billiard pendant light", typeof(Light)).GetComponent<Light>();
-            tableLight.transform.SetParent(transform);
-            tableLight.transform.position = new Vector3(0, 4, 0);
-            tableLight.type = LightType.Point;
-            tableLight.color = new Color(1, .85f, .65f);
-            tableLight.intensity = 8;
-            tableLight.range = 22;
+            CreatePendantLighting();
+        }
+
+        private void CreatePendantLighting()
+        {
+            var brass = Material(new Color(.28f, .19f, .075f));
+            if (brass.HasProperty("_Metallic")) brass.SetFloat("_Metallic", .78f);
+            if (brass.HasProperty("_Smoothness")) brass.SetFloat("_Smoothness", .68f);
+            var enamel = Material(new Color(.025f, .065f, .055f));
+            var diffuser = Material(new Color(1, .86f, .61f));
+            if (diffuser.HasProperty("_EmissionColor"))
+            {
+                diffuser.EnableKeyword("_EMISSION");
+                diffuser.SetColor("_EmissionColor", new Color(1, .72f, .38f) * 1.5f);
+            }
+            for (int i = -1; i <= 1; i++)
+            {
+                float z = i * 4.2f;
+                PendantPart("Pendant suspension", new Vector3(0, 6.05f, z), new Vector3(.035f, 1.35f, .035f), brass);
+                PendantPart("Deep green pendant shade", new Vector3(0, 4.65f, z), new Vector3(1.5f, .18f, 1.5f), enamel);
+                PendantPart("Brass pendant rim", new Vector3(0, 4.47f, z), new Vector3(1.53f, .025f, 1.53f), brass);
+                PendantPart("Warm frosted diffuser", new Vector3(0, 4.44f, z), new Vector3(1.37f, .012f, 1.37f), diffuser);
+                var lamp = new GameObject("Table pendant pool", typeof(Light)).GetComponent<Light>();
+                lamp.transform.SetParent(transform, false);
+                lamp.transform.position = new Vector3(0, 4.35f, z);
+                lamp.transform.rotation = Quaternion.Euler(90, 0, 0);
+                lamp.type = LightType.Spot;
+                lamp.spotAngle = 105; lamp.innerSpotAngle = 65;
+                lamp.color = new Color(1, .89f, .73f);
+                lamp.intensity = 6; lamp.range = 13;
+                lamp.shadows = LightShadows.None;
+            }
+        }
+
+        private void PendantPart(string label, Vector3 position, Vector3 scale, Material material)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            part.name = label; part.transform.SetParent(transform, false);
+            part.transform.position = position; part.transform.localScale = scale;
+            var collider = part.GetComponent<Collider>(); collider.enabled = false; Destroy(collider);
+            part.GetComponent<Renderer>().sharedMaterial = material;
         }
 
         private void ApplyBallArtwork(GameObject sphere, int number)

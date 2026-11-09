@@ -28,18 +28,20 @@ namespace Vlliards.Desktop
             player.ResetAt(new Vector3(-1.2f, .3f, -4));
             opponent.ResetAt(new Vector3(1.2f, .3f, -4));
             int index = 2;
+            float rackSpacing = player.Radius * 2 + .0005f;
             for (int row = 0; row < 5; row++)
             {
                 int count = row < 3 ? row + 1 : 5 - row;
                 for (int column = 0; column < count; column++)
-                    balls[index++].ResetAt(new Vector3((column - (count - 1) * .5f) * .57f, .3f, 1.7f + row * .51f));
+                    balls[index++].ResetAt(new Vector3((column - (count - 1) * .5f) * rackSpacing, .3f, 1.7f + row * rackSpacing * .8660254f));
             }
             if (practiceMode) opponent.gameObject.SetActive(false);
             cpuThinkAt = Time.time + 1.5f;
             lookYaw = 0; lookPitch = 6; aim = Vector3.forward;
+            cueContactPoint = Vector2.zero;
             SetMouseCapture(true);
             UpdateBallView();
-            notice = "?????????????9??????????????5????";
+            notice = Vlliards.App.GameLanguage.Text("最小番号の球から狙い、9番を入れよう。ファウルは5秒停止。");
             noticeUntil = Time.unscaledTime + 7;
         }
 
@@ -53,7 +55,7 @@ namespace Vlliards.Desktop
 
         private bool TryShoot(DesktopBall cue, Vector3 direction, float speed)
         {
-            if (paused || finished || (shell != null && !shell.IsPlaying) || !cue.TryLaunch(direction, speed, launchCooldown)) return false;
+            if (paused || finished || (shell != null && !shell.IsPlaying) || !cue.TryLaunch(direction, speed, launchCooldown, cue == player ? cueContactPoint : Vector2.zero)) return false;
             BeginShot(cue);
             ShowStrike(cue, direction);
             shell?.Audio.Strike();
@@ -126,8 +128,8 @@ namespace Vlliards.Desktop
             shot.Owner.Freeze(foulFreezeSeconds);
             if (shot.Owner == player) { charging = false; charge = 0; }
             else { cpuWindingUp = false; cpuCue?.Reset(); }
-            string reasonText = reason == ShotFoul.Scratch ? "?????" : reason == ShotFoul.WrongFirstBall ? "????????????" : reason == ShotFoul.NoObjectBallContact ? "????????????" : "????????????????";
-            notice = (shot.Owner == player ? "??" : "CPU") + "??????" + reasonText + "?5????";
+            string reasonText = reason == ShotFoul.Scratch ? Vlliards.App.GameLanguage.Text("スクラッチ") : reason == ShotFoul.WrongFirstBall ? Vlliards.App.GameLanguage.Text("最小番号以外の球に最初に接触") : reason == ShotFoul.NoObjectBallContact ? Vlliards.App.GameLanguage.Text("的球への接触なし") : Vlliards.App.GameLanguage.Text("クッションへの接触・入球なし");
+            notice = (shot.Owner == player ? Vlliards.App.GameLanguage.Text("あなた") : "CPU") + Vlliards.App.GameLanguage.Text("のファウル：") + reasonText + Vlliards.App.GameLanguage.Text("（") + foulFreezeSeconds.ToString("0.#") + Vlliards.App.GameLanguage.Text("秒停止）");
             noticeUntil = Time.unscaledTime + 4;
         }
 
@@ -198,7 +200,10 @@ namespace Vlliards.Desktop
                 if (Time.time - shot.StartedAt < .35f) continue;
                 bool moving = false;
                 foreach (var ball in balls)
-                    if (ball.Shot == shot && !ball.Potted && ball.Body.linearVelocity.sqrMagnitude > .025f) { moving = true; break; }
+                    if (ball.Shot == shot && !ball.Potted && !ball.Frozen &&
+                        (ball.Body.linearVelocity.sqrMagnitude > .0001f ||
+                         BilliardsPhysics.ContactSlip(ball.Body.linearVelocity, ball.Body.angularVelocity, ball.Radius).sqrMagnitude > .0001f))
+                    { moving = true; break; }
                 if (moving) continue;
                 FinishShot(shot);
                 activeShots.RemoveAt(i);

@@ -117,7 +117,7 @@ namespace Vlliards.App
         public void RequestTitle()
         {
             if (sessionLive && !Snapshot.finished)
-                Confirm("タイトルに戻りますか？", "進行中の対戦を終了します。この対戦は戦績に記録されません。", ShowTitleNow);
+                Confirm(Vlliards.App.GameLanguage.Text("タイトルに戻りますか？"), Vlliards.App.GameLanguage.Text("進行中の対戦を終了します。この対戦は戦績に記録されません。"), ShowTitleNow);
             else ShowTitleNow();
         }
 
@@ -129,7 +129,7 @@ namespace Vlliards.App
             Display(GameScreen.Title);
         }
 
-        public void ConfirmRestart() => Confirm("最初からやり直しますか？", "現在の盤面をリセットします。オプションと過去の戦績は保持されます。", () => StartMatch(practice));
+        public void ConfirmRestart() => Confirm(Vlliards.App.GameLanguage.Text("最初からやり直しますか？"), Vlliards.App.GameLanguage.Text("現在の盤面をリセットします。オプションと過去の戦績は保持されます。"), () => StartMatch(practice));
         public void Rematch() => StartMatch(practice);
 
         private void CompleteResult()
@@ -166,7 +166,7 @@ namespace Vlliards.App
         public void CancelOptions() { ApplyPreferences(Preferences); Display(returnScreen); }
         public void DefaultOptions()
         {
-            Confirm("設定を初期値に戻しますか？", "戦績は削除されません。「適用」で設定を保存します。", () =>
+            Confirm(Vlliards.App.GameLanguage.Text("設定を初期値に戻しますか？"), Vlliards.App.GameLanguage.Text("戦績は削除されません。「適用」で設定を保存します。"), () =>
             {
                 OptionsDraft = new GamePreferences { difficulty = Preferences.difficulty, hasReadHelp = Preferences.hasReadHelp };
                 PreviewOptions();
@@ -175,6 +175,7 @@ namespace Vlliards.App
         }
         private void ApplyPreferences(GamePreferences settings)
         {
+            GameLanguage.English = settings.english;
             session.ApplyPreferences(settings);
             Audio?.SetVolume(settings.effectsVolume);
         }
@@ -195,7 +196,7 @@ namespace Vlliards.App
         public void PreviousHelp() { if (HelpPage > 0) { HelpPage--; Display(GameScreen.Help); } else Display(returnScreen); }
         public void ShowRecords() => Display(GameScreen.Records);
         public void ShowCredits() => Display(GameScreen.Credits);
-        public void ResetRecords() => Confirm("戦績をリセットしますか？", "保存された対戦記録と自己ベストを削除します。この操作は取り消せません。", () => { profile.ResetRecords(); Display(GameScreen.Records); });
+        public void ResetRecords() => Confirm(Vlliards.App.GameLanguage.Text("戦績をリセットしますか？"), Vlliards.App.GameLanguage.Text("保存された対戦記録と自己ベストを削除します。この操作は取り消せません。"), () => { profile.ResetRecords(); Display(GameScreen.Records); });
 
         public string ConfirmTitle { get; private set; }
         public string ConfirmBody { get; private set; }
@@ -209,7 +210,7 @@ namespace Vlliards.App
         }
         public void AcceptConfirmation() { var action = confirmation; confirmation = null; action?.Invoke(); }
         public void CancelConfirmation() { confirmation = null; Display(confirmReturn); }
-        public void RequestQuit() => Confirm("ゲームを終了しますか？", "保存済みの設定と戦績は次回も引き継がれます。", () =>
+        public void RequestQuit() => Confirm(Vlliards.App.GameLanguage.Text("ゲームを終了しますか？"), Vlliards.App.GameLanguage.Text("保存済みの設定と戦績は次回も引き継がれます。"), () =>
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;

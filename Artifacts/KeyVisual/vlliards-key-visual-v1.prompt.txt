@@ -1,0 +1,12 @@
+Generation mode: built-in image_gen
+
+Use case: ads-marketing
+Asset type: finished landscape 16:9 video game key visual, 1536x864 or higher resolution.
+Primary request: Key art for the game "Vlliards", a real-time competitive nine-ball billiards game with simultaneous movement and shots, seen from cue-ball height.
+Scene/backdrop: sophisticated double-height wooden billiards lounge, warm walnut columns and slatted ceiling, mezzanine with fine metal railing, softly glowing amber lamps. Green felt billiards table with dark wooden rails.
+Subject: dynamic close-to-the-felt view of glossy billiard balls racing into a decisive encounter. A large sharp yellow-and-white striped 9 ball in the lower right foreground with a correctly legible black 9 in a white circular medallion, a bright white cue ball approaching from lower left, several smaller standard colored numbered pool balls in the mid-distance. Balls rest on the felt, credible scale and geometry. A subtle cyan reflected streak and warm golden motion trail suggest two competing shots without looking like lasers.
+Style/medium: premium cinematic 3D game promotional artwork, polished physically based materials, beautifully detailed felt fibers and glossy resin, dramatic photographic depth of field, highly considered graphic design.
+Composition/framing: wide landscape; low dramatic diagonal composition in the lower two thirds, immersive table perspective; upper third darker atmospheric lounge with clear title space. Strong readable thumbnail silhouette, elegant restrained visual energy.
+Lighting/mood: warm amber lounge practical lights contrasting deep forest-green cloth and cool cyan rim highlights, rich near-black shadows, luxurious competitive suspense.
+Text (verbatim): "Vlliards" prominently centered in the upper third in elegant bold slightly forward-leaning ivory sans serif custom wordmark, exceptionally clean readable typography. Spell V-l-l-i-a-r-d-s exactly. No other text.
+Constraints: only this title, no slogans, no UI, no HUD, no people, no floating balls, no explosive debris, no watermark, no extra logos. Finished professional key visual, not a screenshot.
