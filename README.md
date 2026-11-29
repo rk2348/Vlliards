@@ -1,32 +1,85 @@
-# Vlliards
+# VLLIARDS
 
-## PC prototype (current work)
+球の目線で遊ぶ、リアルタイム・ビリヤード（9ボール）。
+ターン制ではなく、自分と CPU がそれぞれのクールタイムが明けたら、いつでも打てます。
 
-Open `Assets/Scenes/DesktopGame.unity` and press Play. If the scene has not been generated yet, use **Vlliards > Desktop > Create PC Scene** once, then open it.
+![タイトル画面](docs/images/01_title.jpg)
 
-This is an offline real-time match against a CPU, viewed from your cue ball. It uses the original table cloth/frame, numbered ball meshes, lounge architecture/furniture, and music. You control the white cue ball; the CPU controls its own cue ball (identified by the CPU label and cyan radar marker). There are no turns: both may launch whenever their independent cooldowns expire.
+## 遊び方（クイックスタート）
 
-- Each launch has a 3-second cooldown. These values can be changed on the DesktopGame component.
-- The lowest numbered remaining object ball at the start of a shot must be contacted first.
-- Missing every object ball, contacting the wrong ball first, scratching, or failing to pocket a ball or reach a cushion after first contact is a foul.
-- A foul freezes the offender's cue ball in place for 5 seconds, disabling movement and launches. There is no ball-in-hand placement or time-score penalty. A scratched cue ball is automatically returned to a free location.
-- A legally pocketed 9 wins once that shot settles. An illegally pocketed 9 is respotted.
-- Simultaneous shots are tracked independently. Object-ball credit follows the cue-ball hit and then the stronger incoming momentum through object-ball collisions. Another player's impact may change that credit.
-- The HUD shows both cooldowns, freeze timers, and the next target. The CPU uses the same launch and foul rules as the human player.
+1. Unity Hub で開く（**Unity 6000.3.12f1**）。
+2. `Assets/Scenes/DesktopGame.unity` を開いて **Play** を押す。
+3. タイトル画面で **「CPUと対戦」** を選び、CPU の強さ（やさしい / ふつう / むずかしい）を選んで **「対戦スタート」**。
 
-- WASD: move the white ball relative to the direction you are looking.
-- Mouse: look around and aim. Hold the left button to charge, then release to launch horizontally in your viewing direction. The camera follows the ball without rolling.
-- Space: launch at fixed power.
-- R: restart. Escape: pause/resume and release/capture the cursor. Losing focus pauses the match.
-- The table radar shows balls behind you; world labels identify visible numbered balls.
+> シーンが空に見えるときは、メニューの **Vlliards > Desktop > Create PC Scene** を一度だけ実行してから開き直してください。
+> 実行ファイル（exe）のビルドは現在のワークフローに含めていません。Unity の Play モードで確認します。Web 版は **Vlliards > Build > Export Web** で書き出せます。
 
-Game code lives in `Assets/Scripts/Desktop`. The only game scene is `Assets/Scenes/DesktopGame.unity`; scene setup and rule checks live in `Assets/Editor`. Executable builds are not part of the current workflow; verify in Unity Play mode.
+### タイトルメニュー
 
+| メニュー | 内容 |
+| --- | --- |
+| CPUと対戦 | CPU の強さを選んで対戦 |
+| ひとりで練習 | CPU なしで入球を試す（クリア記録を保存） |
+| あそび方 | 操作とルールの説明 |
+| オプション | マスター音量 / BGM / 視点感度 / 視野角 / 照準・ガイド表示 |
+| 戦績 | この端末に保存された対戦・練習の記録（リセット可） |
+| クレジット / 終了 | |
 
-The reusable lounge prefab is `Assets/Environment/LoungeEnvironment.prefab`, generated from the preserved `BaLSample.unity` artist scene via **Vlliards > Desktop > Prepare Original Lounge**. The artist source scenes and materials remain intact.
+![CPUの強さを選ぶ](docs/images/03_difficulty.jpg)
 
-The table and all ball meshes/materials come from `Assets/Modeling/Billiards.glb`, including its original numbered texture atlas. No ball material tint is applied. Gameplay cushion faces use the measured inner edges of the original table. Decorative shell colliders are disabled after measurement so they cannot seal the pocket entrances. All six pocket centres match the circular cut-outs in the original cloth. Captured balls sink for 0.28 seconds before disappearing; scratched cue balls return after the sink animation and remain frozen for the rest of the five-second penalty.
+## 操作
 
-Pocket regression checks cover 54 physically simulated trajectories across all six holes (three speeds and three approach offsets), plus six Play-mode cue-ball-to-object-ball shots that verify collision credit and sink animation.
+| 操作 | 動き |
+| --- | --- |
+| WASD | 見ている方向を基準に白い球を移動 |
+| マウス | 視点を動かして照準 |
+| 左クリック長押し → 離す | キューを引いて溜め、狙った方向に発射 |
+| Space | 一定の力で素早く発射 |
+| Esc | 一時停止・オプション（カーソルの解放／再捕捉） |
+| R | リスタート |
 
-Shot intent: holding LMB draws back the original STICK1 cue with animated gloved hands; release shows a quick thrust and follow-through. The CPU visibly aims for 0.9 seconds before shooting, with a charge ring, direction guide, and AIMING label. It commits to its direction for the final 0.22 seconds. The normal 3-second cooldown starts when the shot fires; fouls cancel the preparation. Pause freezes the motion, and restart clears it. The wind-up duration is configurable on DesktopGame. All cue/hand visuals are non-colliding and do not affect ball physics.
+ウィンドウのフォーカスを失うと自動で一時停止します。
+
+![あそび方](docs/images/02_howto.jpg)
+
+## ルール
+
+- 自分は白い手球、CPU は自分の手球（CPU ラベルとシアンのレーダー表示）を操作します。ターンはなく、発射後 **3 秒のクールタイム** が明ければ、お互いにいつでも打てます（`DesktopGame` コンポーネントで変更可）。
+- 毎ショットの最初は、台に残っている **最小番号の球** に当てます。
+- 次のどれかは **ファウル** です。
+  - どの球にも当たらない
+  - 違う番号の球に先に当たる
+  - 手球が落ちる（スクラッチ）
+  - 球に当たったあと、入球もクッション接触もない
+- ファウルした側は、手球がその場で **5 秒間停止**（移動・発射ができない）。ボールインハンドや時間加点のペナルティはありません。スクラッチした手球は自動で空いている場所に戻ります。
+- 合法的に **9 番** を入れた側が、そのショットが落ち着いた時点で勝利。ファウルを伴って入った 9 番は台に戻ります。
+- 同時に打たれたショットは独立して判定します。球への当たり判定のクレジットは、手球の接触と、球同士の衝突で強く伝わった運動量の順で決まります。他のプレイヤーの衝突で、クレジットが移ることがあります。
+
+![対戦中の画面](docs/images/04_match.jpg)
+
+### 画面の見方
+
+- 左上: 次のターゲット（最小番号）と経過時間・入球数
+- 上: ファウルなどの通知
+- 右上: 相手のクールタイム / 停止タイマー、台全体のレーダー（自分の後ろの球も確認できる）
+- 下: 発射の状態（READY / CHARGE / ファウル停止の残り時間）
+- 見えている番号球には、ワールドラベルが付きます。
+
+![ファウル停止中の画面](docs/images/05_foul.jpg)
+
+### CPU
+
+- 構えてから約 0.9 秒狙い、最後の 0.22 秒は向きを変えずに発射します。構えている間は、チャージリング・方向ガイド・AIMING ラベルが出ます。
+- クールタイム（3 秒）は発射した時点から始まり、ファウルすると構えはキャンセルされます。一時停止で動きが止まり、リスタートでリセットされます。
+- 構えの長さは `DesktopGame` で変更できます。
+
+## 開発メモ
+
+- ゲームのコードは `Assets/Scripts/Desktop`（ルール・物理・CPU）と `Assets/Scripts/App`（タイトル・メニュー・戦績・音）。
+- 唯一のゲームシーンは `Assets/Scenes/DesktopGame.unity`。シーンの生成とルールの検証は `Assets/Editor` にあります（メニュー **Vlliards > Desktop**）。
+- ラウンジの prefab は `Assets/Environment/LoungeEnvironment.prefab`。アーティスト提供の `BaLSample.unity` から **Vlliards > Desktop > Prepare Original Lounge** で生成します（元のシーンと素材はそのまま残してあります）。
+- テーブルと球のメッシュ・マテリアルは `Assets/Modeling/Billiards.glb`（番号テクスチャ付き）。球にティントは掛けていません。
+  - クッション面は、元のテーブルの内側の縁を計測して使っています。装飾用シェルのコライダーは、計測後に無効化してポケットの入口をふさがないようにしています。6 つのポケットの中心は、元のクロスの円形の穴に合わせてあります。
+  - 入球した球は 0.28 秒沈んでから消えます。スクラッチした手球は、沈むアニメーション後に戻り、5 秒のペナルティが終わるまで停止します。
+- ポケットの回帰テスト: 6 つの穴 × 3 段階の速度 × 3 通りの進入角（計 54 の物理シミュレーション）と、Play モードでの手球→的球の 6 ショット（衝突のクレジットと沈むアニメーションの検証）。
+- キューとグローブの手は、非衝突の見た目だけの要素で、球の物理には影響しません。左クリック長押しで元の STICK1 キューを引き、離すと素早く突いて振り抜きます。
