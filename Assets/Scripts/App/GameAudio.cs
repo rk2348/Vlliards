@@ -28,7 +28,7 @@ namespace Vlliards.App
         public void Result(bool won) => Play(won ? win : lose, .65f);
         public void Impact(float speed)
         {
-            if (speed < .6f || Time.unscaledTime - lastImpact < .06f) return;
+            if (speed < 1.2f || Time.unscaledTime - lastImpact < .12f) return;
             lastImpact = Time.unscaledTime;
             Play(strike, Mathf.Clamp01(speed / 12) * .5f);
         }

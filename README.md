@@ -23,6 +23,10 @@ VLLIARDS は、手球そのものになって台の上を動き回り、9ボー�
 
 ## ゲーム画面
 
+![プレイの様子（対戦開始から発射、ファウル停止まで）](docs/images/06_play.gif)
+
+▶ [プレイ動画（mp4・約10秒）](docs/videos/vlliards-play.mp4)
+
 | 対戦中 | ファウル停止中 |
 | --- | --- |
 | ![対戦中の画面](docs/images/04_match.jpg) | ![ファウル停止中の画面](docs/images/05_foul.jpg) |
